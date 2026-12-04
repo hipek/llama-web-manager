@@ -30,9 +30,6 @@ build/
 venv/
 env/
 
-# uv
-uv.lock
-
 # ide
 .idea/
 .vscode/
