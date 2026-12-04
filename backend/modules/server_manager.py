@@ -137,10 +137,10 @@ class ServerManager:
         # Once ready, stay ready until next start/restart
         if self._ready:
             return True
-        # Check last 20 lines for "llama_server: model loaded" (model loaded)
+        # Check last 20 lines for "model loaded" (model loaded)
         lines = read_last_lines(self._log_path, 20)
         log_text = "\n".join(lines).lower()
-        if "llama_server: model loaded" in log_text:
+        if "model loaded" in log_text:
             self._ready = True
             return True
         return False

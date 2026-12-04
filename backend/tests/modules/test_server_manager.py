@@ -259,7 +259,7 @@ class TestIsReady:
         sm = ServerManager(tmp_config)
         sm._process = _make_process(returncode=None)
         log_file = tmp_path / "llama-server.log"
-        log_file.write_text("llama_server: model loaded successfully\n")
+        log_file.write_text("0.03.887.483 I srv  server_run_0: model loaded\n")
         sm._log_path = str(log_file)
         assert sm.is_ready is True
 
