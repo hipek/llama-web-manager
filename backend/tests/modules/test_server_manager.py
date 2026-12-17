@@ -108,6 +108,15 @@ class TestStart:
             assert "--model" in call_args[0][0]
             assert "/path/to/model.gguf" in call_args[0][0]
 
+    def test_start_includes_jinja_when_enabled(self, tmp_config: ServerConfig):
+        with patch("backend.modules.server_manager.subprocess.Popen") as mock_popen:
+            mock_popen.return_value = _make_process(returncode=None)
+            sm = ServerManager(tmp_config)
+            sm.start("/path/to/model.gguf")
+            cmd = mock_popen.call_args[0][0]
+            assert "--jinja" in cmd
+            assert "--no-jinja" not in cmd
+
     def test_start_includes_no_jinja_when_disabled(self, tmp_config: ServerConfig):
         cfg = ServerConfig(
             llama_server_path=tmp_config.llama_server_path,
