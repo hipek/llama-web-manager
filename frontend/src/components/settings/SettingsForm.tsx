@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import type { LlammaCppParams } from '@/types'
 import { ParamControl, PARAM_DEFS } from './ParamControl'
+import { SaveButton } from '@/components/shared/SaveButton'
 
 interface Props {
   params: LlammaCppParams
@@ -35,13 +36,7 @@ export function SettingsForm({ params, onSave }: Props) {
         ))}
       </div>
       <div className="flex gap-3">
-        <button
-          onClick={() => onSave(localParams)}
-          disabled={!isDirty}
-          className="btn btn-primary"
-        >
-          Save
-        </button>
+        <SaveButton dirty={isDirty} onSave={() => onSave(localParams)} />
       </div>
     </div>
   )

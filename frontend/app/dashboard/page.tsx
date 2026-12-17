@@ -16,13 +16,14 @@ import { RecentModels } from '@/components/models/RecentModels'
 import { SettingsForm } from '@/components/settings/SettingsForm'
 import { LogViewer } from '@/components/logging/LogViewer'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
+import { SaveButton } from '@/components/shared/SaveButton'
 import { CustomParams } from '@/components/settings/CustomParams'
 import { loadModel, stopServer, saveConfig, restartServer, checkBackend } from '@/lib/api-client'
 import { modelName } from '@/lib/utils'
 import type { LlammaCppParams } from '@/types'
 
 export default function DashboardPage() {
-  const { config, loading: configLoading } = useConfig()
+  const { config, loading: configLoading, refresh: refreshConfig } = useConfig()
   const { status, scrollState, setScrollState, refresh: refreshStatus } = useStatus()
   const { gpuStats } = useGpuStats()
   const { models, refresh: refreshModels } = useModels()
@@ -107,11 +108,12 @@ export default function DashboardPage() {
   const handleSaveSettings = useCallback(async (params: LlammaCppParams) => {
     try {
       await saveConfig(params)
+      await refreshConfig()
       showToast('Settings saved')
     } catch (e: unknown) {
       showError(e instanceof Error ? e.message : 'Failed to save settings')
     }
-  }, [showToast, showError])
+  }, [refreshConfig, showToast, showError])
 
   const handleCustomParamsChange = useCallback((params: Record<string, string | null>) => {
     setPendingCustomParams(params)
@@ -121,12 +123,13 @@ export default function DashboardPage() {
     if (!pendingCustomParams || !config?.llamacpp_params) return
     try {
       await saveConfig({ ...config.llamacpp_params, custom_params: pendingCustomParams })
+      await refreshConfig()
       setPendingCustomParams(null)
       showToast('Custom params saved')
     } catch (e: unknown) {
       showError(e instanceof Error ? e.message : 'Failed to save custom params')
     }
-  }, [pendingCustomParams, config?.llamacpp_params, showToast, showError])
+  }, [pendingCustomParams, config?.llamacpp_params, refreshConfig, showToast, showError])
 
   const handleRestartServer = useCallback(() => {
     setConfirmVisible(true)
@@ -248,13 +251,11 @@ export default function DashboardPage() {
             value={config.llamacpp_params.custom_params ?? {}}
             onChange={handleCustomParamsChange}
           />
-          <button
-            onClick={handleSaveCustomParams}
-            disabled={pendingCustomParams === null}
-            className="btn btn-primary mt-3"
-          >
-            Save
-          </button>
+          <SaveButton
+            dirty={pendingCustomParams !== null}
+            onSave={handleSaveCustomParams}
+            className="mt-3"
+          />
         </section>
 
         <LogViewer
