@@ -248,14 +248,13 @@ export default function DashboardPage() {
             value={config.llamacpp_params.custom_params ?? {}}
             onChange={handleCustomParamsChange}
           />
-          {pendingCustomParams !== null && (
-            <button
-              onClick={handleSaveCustomParams}
-              className="btn btn-primary mt-3"
-            >
-              Save
-            </button>
-          )}
+          <button
+            onClick={handleSaveCustomParams}
+            disabled={pendingCustomParams === null}
+            className="btn btn-primary mt-3"
+          >
+            Save
+          </button>
         </section>
 
         <LogViewer
