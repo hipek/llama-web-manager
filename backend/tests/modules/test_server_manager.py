@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import signal
+from dataclasses import replace
 import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -212,6 +213,37 @@ class TestStart:
             sm.start("/path/to/model.gguf")
             cmd = mock_popen.call_args[0][0]
             assert "--reasoning-budget-message" not in cmd
+
+    def test_start_includes_custom_params_with_value(self, tmp_config: ServerConfig):
+        cfg = replace(tmp_config, custom_params={"flash-attn": "on"})
+        with patch("backend.modules.server_manager.subprocess.Popen") as mock_popen:
+            mock_popen.return_value = _make_process(returncode=None)
+            sm = ServerManager(cfg)
+            sm.start("/path/to/model.gguf")
+            cmd = mock_popen.call_args[0][0]
+            idx = cmd.index("--flash-attn")
+            assert cmd[idx + 1] == "on"
+
+    def test_start_includes_valueless_custom_flag(self, tmp_config: ServerConfig):
+        cfg = replace(tmp_config, custom_params={"numa": None})
+        with patch("backend.modules.server_manager.subprocess.Popen") as mock_popen:
+            mock_popen.return_value = _make_process(returncode=None)
+            sm = ServerManager(cfg)
+            sm.start("/path/to/model.gguf")
+            cmd = mock_popen.call_args[0][0]
+            assert "--numa" in cmd
+            # Custom params are appended last, so a valueless flag ends the command
+            assert cmd[-1] == "--numa"
+
+    def test_start_skips_blank_custom_param_keys(self, tmp_config: ServerConfig):
+        cfg = replace(tmp_config, custom_params={"": "x", "   ": "y", "valid": "1"})
+        with patch("backend.modules.server_manager.subprocess.Popen") as mock_popen:
+            mock_popen.return_value = _make_process(returncode=None)
+            sm = ServerManager(cfg)
+            sm.start("/path/to/model.gguf")
+            cmd = mock_popen.call_args[0][0]
+            assert "--valid" in cmd
+            assert cmd.count("--") == 0  # blank keys produce no empty-flag artifacts
 
     def test_stop_called_before_start(self, tmp_config: ServerConfig):
         sm = ServerManager(tmp_config)
