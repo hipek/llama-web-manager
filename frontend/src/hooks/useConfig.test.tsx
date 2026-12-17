@@ -19,6 +19,7 @@ const CONFIG: ServerConfig = {
     min_p: 0.05,
     embeddings: true,
     jinja: true,
+    n_cpu_moe: 0,
     reasoning_budget: 8192,
     reasoning_budget_message: '',
   },
