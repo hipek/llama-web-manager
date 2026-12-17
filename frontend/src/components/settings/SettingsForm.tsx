@@ -7,10 +7,9 @@ import { ParamControl, PARAM_DEFS } from './ParamControl'
 interface Props {
   params: LlammaCppParams
   onSave: (params: LlammaCppParams) => void
-  onRestart: () => void
 }
 
-export function SettingsForm({ params, onSave, onRestart }: Props) {
+export function SettingsForm({ params, onSave }: Props) {
   const [localParams, setLocalParams] = useState<LlammaCppParams>(params)
 
   useEffect(() => {
@@ -42,12 +41,6 @@ export function SettingsForm({ params, onSave, onRestart }: Props) {
           className="btn btn-primary"
         >
           Save
-        </button>
-        <button
-          onClick={onRestart}
-          className="btn btn-danger"
-        >
-          Restart Server
         </button>
       </div>
     </div>

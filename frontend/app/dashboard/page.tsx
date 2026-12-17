@@ -211,6 +211,7 @@ export default function DashboardPage() {
             serverHost={config.server_host}
             gpuStats={gpuStatsCard0}
             onStop={handleStopServer}
+            onRestart={handleRestartServer}
           />
         )}
 
@@ -235,7 +236,6 @@ export default function DashboardPage() {
             <SettingsForm
               params={config.llamacpp_params}
               onSave={handleSaveSettings}
-              onRestart={handleRestartServer}
             />
           )}
         </section>

@@ -9,9 +9,10 @@ interface Props {
   serverHost: string
   gpuStats: GpuStats[] | null
   onStop: () => void
+  onRestart: () => void
 }
 
-export function StatusBar({ status, serverPort, serverHost, gpuStats, onStop }: Props) {
+export function StatusBar({ status, serverPort, serverHost, gpuStats, onStop, onRestart }: Props) {
   return (
     <div className="bg-dark-800 border border-dark-700 rounded-xl p-4 sm:p-6 mb-8 flex flex-col gap-3">
       <div className="flex items-center gap-3">
@@ -35,6 +36,12 @@ export function StatusBar({ status, serverPort, serverHost, gpuStats, onStop }: 
                 className="btn btn-danger btn-sm"
               >
                 Stop Server
+              </button>
+              <button
+                onClick={onRestart}
+                className="btn btn-danger btn-sm"
+              >
+                Restart Server
               </button>
               <a
                 href={`http://${serverHost}:${serverPort}`}
