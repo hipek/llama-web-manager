@@ -138,6 +138,64 @@ class TestConfigEndpoint:
         assert data["llamacpp_params"] == params
 
 
+class TestConfigCustomParams:
+    def _write_cfg(self, tmp_path: Path, custom: dict | None = None) -> Path:
+        cfg_path = tmp_path / "config.yaml"
+        lines = [
+            "llama_server_path: /usr/bin/llama-server\n",
+            "models_dir: /tmp/models\n",
+        ]
+        if custom is None:
+            lines.append("llamacpp_params: {}\n")
+        else:
+            lines.append("llamacpp_params:\n  custom_params:\n")
+            for key, value in custom.items():
+                lines.append(f"    {key}: null\n" if value is None else f"    {key}: {value}\n")
+        cfg_path.write_text("".join(lines))
+        return cfg_path
+
+    def test_custom_params_saved_with_prefix_stripped(self, client, tmp_path):
+        cfg_path = self._write_cfg(tmp_path)
+        with patch.object(state, "config_path", cfg_path):
+            resp = client.post("/config", json={"llamacpp_params": {
+                "custom_params": {"--flash-attn": "on", "--numa": None, "--no-mmap": "   "},
+            }})
+        assert resp.status_code == 200
+        data = yaml.safe_load(cfg_path.read_text())
+        assert data["llamacpp_params"]["custom_params"] == {"flash-attn": "on", "numa": None}
+
+    def test_custom_params_empty_name_rejected(self, client, tmp_path):
+        cfg_path = self._write_cfg(tmp_path)
+        with patch.object(state, "config_path", cfg_path):
+            resp = client.post("/config", json={"llamacpp_params": {"custom_params": {"  ": "x"}}})
+        assert resp.status_code == 400
+        assert "error" in resp.json()
+
+    def test_custom_params_non_object_rejected(self, client, tmp_path):
+        cfg_path = self._write_cfg(tmp_path)
+        with patch.object(state, "config_path", cfg_path):
+            resp = client.post("/config", json={"llamacpp_params": {"custom_params": "oops"}})
+        assert resp.status_code == 400
+        assert "error" in resp.json()
+
+    def test_custom_params_removed_when_empty(self, client, tmp_path):
+        cfg_path = self._write_cfg(tmp_path, custom={"flash-attn": "on"})
+        with patch.object(state, "config_path", cfg_path):
+            resp = client.post("/config", json={"llamacpp_params": {"custom_params": {}}})
+        assert resp.status_code == 200
+        data = yaml.safe_load(cfg_path.read_text())
+        assert "custom_params" not in data["llamacpp_params"]
+
+    def test_response_includes_cleaned_custom_params(self, client, tmp_path):
+        cfg_path = self._write_cfg(tmp_path)
+        with patch.object(state, "config_path", cfg_path):
+            resp = client.post("/config", json={"llamacpp_params": {
+                "custom_params": {"--flash-attn": "on"},
+            }})
+        assert resp.status_code == 200
+        assert resp.json()["llamacpp_params"]["custom_params"] == {"flash-attn": "on"}
+
+
 class TestRestartEndpoint:
     def test_restart(self, client, mock_manager, tmp_path):
         (tmp_path / "config.yaml").write_text("llama_server_path: /usr/bin/llama-server\nmodels_dir: /tmp/models\nserver_port: 11434\n")
