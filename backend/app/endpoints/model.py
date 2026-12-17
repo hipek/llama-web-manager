@@ -40,5 +40,6 @@ async def get_status():
 @router.post("/restart")
 async def restart_server():
     state.config = load_config(state.config_path)
+    state.manager.update_config(state.config)
     result = state.manager.restart()
     return {"status": "restarted", **result}

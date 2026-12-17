@@ -283,6 +283,19 @@ class TestRestart:
             # stop() was called (process set to None), then Popen called
             mock_popen.assert_called_once()
 
+    def test_update_config_affects_restart_cmd(self, tmp_config: ServerConfig):
+        sm = ServerManager(tmp_config)
+        sm._process = _make_process(returncode=None, args=["--model", "/model.gguf"])
+        sm._current_model = "/model.gguf"
+        new_config = replace(tmp_config, custom_params={"flash-attn": "on"})
+        sm.update_config(new_config)
+        with patch("backend.modules.server_manager.subprocess.Popen") as mock_popen:
+            mock_popen.return_value = _make_process(returncode=None)
+            sm.restart()
+            cmd = mock_popen.call_args[0][0]
+            assert "--flash-attn" in cmd
+            assert "on" in cmd
+
     def test_restart_with_no_current_model(self, tmp_config: ServerConfig):
         sm = ServerManager(tmp_config)
         sm._process = _make_process(returncode=None)

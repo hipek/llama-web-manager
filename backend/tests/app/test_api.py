@@ -204,3 +204,21 @@ class TestRestartEndpoint:
         assert resp.status_code == 200
         data = resp.json()
         assert data["status"] == "restarting"
+
+    def test_restart_updates_manager_config(self, client, mock_manager, tmp_path):
+        """Restart must hand the freshly loaded config to the manager,
+        otherwise llama-server is relaunched with stale params."""
+        (tmp_path / "config.yaml").write_text(
+            "llama_server_path: /usr/bin/llama-server\n"
+            "models_dir: /tmp/models\n"
+            "server_port: 11434\n"
+            "llamacpp_params:\n"
+            "  custom_params:\n"
+            "    flash-attn: 'on'\n"
+        )
+        mock_manager.restart.return_value = {"status": "restarting"}
+        resp = client.post("/restart")
+        assert resp.status_code == 200
+        mock_manager.update_config.assert_called_once()
+        updated = mock_manager.update_config.call_args[0][0]
+        assert updated.custom_params == {"flash-attn": "on"}

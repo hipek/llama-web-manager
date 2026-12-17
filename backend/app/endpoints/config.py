@@ -85,5 +85,6 @@ async def update_config(request: Request):
         yaml.dump(data, f, default_flow_style=False)
 
     state.config = load_config(state.config_path)
+    state.manager.update_config(state.config)
 
     return {"status": "saved", "llamacpp_params": {**params, **({"custom_params": llm_params["custom_params"]} if "custom_params" in llm_params else {})}}

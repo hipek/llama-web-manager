@@ -43,6 +43,10 @@ class ServerManager:
                 return args[i + 1]
         return None
 
+    def update_config(self, config: ServerConfig) -> None:
+        """Replace the config used to build the server command."""
+        self._config = config
+
     def stop(self, timeout: int = 10) -> None:
         with self._lock:
             if self._process is not None and self._process.poll() is None:
