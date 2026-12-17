@@ -106,7 +106,11 @@ class ServerManager:
             cmd.extend(["--n-cpu-moe", str(self._config.n_cpu_moe)])
         cmd.extend(["--reasoning-budget", str(self._config.reasoning_budget)])
         if self._config.reasoning_budget_message:
-            cmd.extend(["--reasoning-budget-message", self._config.reasoning_budget_message])
+            # The settings UI is a single-line input, so users type the escape
+            # sequence "\n" rather than a real newline. Expand it here; values
+            # already containing real newlines are passed through untouched.
+            message = self._config.reasoning_budget_message.replace("\\n", "\n")
+            cmd.extend(["--reasoning-budget-message", message])
         for key, value in self._config.custom_params.items():
             # Ignore blank entries left by older or hand-edited config files.
             # The settings API validates names before saving new entries.

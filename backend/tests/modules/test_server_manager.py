@@ -191,6 +191,21 @@ class TestStart:
             idx = cmd.index("--reasoning-budget-message")
             assert cmd[idx + 1] == "\n\nOK, I have enough to answer now.\n"
 
+    def test_start_expands_newline_escapes_in_reasoning_budget_message(self, tmp_config: ServerConfig):
+        # The web UI is a single-line input, so the user types literal "\n".
+        cfg = replace(
+            tmp_config,
+            reasoning_budget=8192,
+            reasoning_budget_message="\\n\\nOK, I have enough to answer now.\\n",
+        )
+        with patch("backend.modules.server_manager.subprocess.Popen") as mock_popen:
+            mock_popen.return_value = _make_process(returncode=None)
+            sm = ServerManager(cfg)
+            sm.start("/path/to/model.gguf")
+            cmd = mock_popen.call_args[0][0]
+            idx = cmd.index("--reasoning-budget-message")
+            assert cmd[idx + 1] == "\n\nOK, I have enough to answer now.\n"
+
     def test_start_skips_reasoning_budget_message_when_empty(self, tmp_config: ServerConfig):
         cfg = ServerConfig(
             llama_server_path=tmp_config.llama_server_path,
