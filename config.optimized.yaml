@@ -1,0 +1,28 @@
+llama_server_path: /home/jacek/llama/bin/llama-server
+llamacpp_params:
+  context_size: 65536
+  custom_params:
+    cache-type-k: q8_0
+    cache-type-v: q8_0
+    flash-attn: 'on'
+    n-gpu-layers: '99'
+    parallel: '1'
+    rope-scale: '4'
+    rope-scaling: yarn
+    ubatch-size: '256'
+    yarn-orig-ctx: '32768'
+  embeddings: false
+  jinja: true
+  min_p: 0
+  n_cpu_moe: 3
+  reasoning_budget: 8192
+  reasoning_budget_message: \n\nOK, I have enough to answer now.\n
+  temp: 0.6
+  threads: 8
+  top_k: 20
+  top_p: 0.95
+log_lines: 10
+models_dir: /opt/data2/jacek/models
+server_host: 0.0.0.0
+server_port: 11434
+web_port: 9000
