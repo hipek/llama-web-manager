@@ -61,8 +61,84 @@ Generation (tg) and prompt processing (pp), end-to-end via `llama-server`,
 | Optimized @ 64k, ncmoe 3 | 64k, q8_0 KV, ub 512 | 43.3 | — |
 | Optimized @ 64k, ncmoe 7 | 64k, q8_0 KV, ub 512 | 43.6 | — |
 | **Final config** | 64k, q8_0 KV, `n_cpu_moe 3`, ub 256 | **59.8** | **585** |
+| **`--moe-cache-fit`** (build 13759) | 64k, q8_0 KV, auto | **40.2** | **67.4** |
+| `n_cpu_moe 3` re-measured (build 13759) | 64k, q8_0 KV, ub 256 | 38.8 | 64.4 |
 
 Net: **+73% generation, +104% prompt processing.**
+
+> The absolute numbers above are not directly comparable across builds. The
+> 59.8/585 figures came from build 13747 with a short prompt. Re-measured on
+> build 13759 with a 2.5k-token prompt, the same `n_cpu_moe 3` config lands at
+> 38.8 tg / 64.4 pp. Compare rows *within* this table, not to older results.
+
+## `--moe-cache-fit` (build 13759+)
+
+This build ships a new MoE expert-cache family:
+
+- `--moe-cache-mib N` — GPU VRAM budget for experts kept in CPU RAM
+- `--moe-cache-host-mib N` — host RAM tier between the cache and model files
+- `--moe-cache-cpu-share F` — fraction of cache misses computed on CPU instead of uploaded
+- `--moe-cache-fit` — derive all of the above (plus `--load-mode`, `--threads`,
+  `--ubatch-size`, `--batch-size` and the CPU-expert split) from free memory
+
+### What auto-fit chose here
+
+```
+experts in the CPU     : all, as -cmoe (model needs 16672 MiB, devices have 14984 MiB free)
+--moe-cache-mib        : 10533
+--moe-cache-host-mib   : 0
+--moe-cache-cpu-share  : 0.00
+--load-mode            : auto
+--threads              : 8, batch 8
+--ubatch-size          : 256
+```
+
+So `--moe-cache-fit` is **not** a variant of `n_cpu_moe`. It keeps *all* expert
+weights in system RAM (`-cmoe`) and spends the leftover VRAM on a **10.5 GiB
+expert cache** that holds the hottest experts. Different strategy, and it wins.
+
+### Measured: fit vs. hand-tuned `n_cpu_moe 3`
+
+Both at 64k context, q8_0 KV, `--jinja`, `--flash-attn on`, `-t 8`, 2.5k-token
+prompt, 300 generated tokens, 3 runs after a warmup request. Run twice in
+**opposite order** to rule out thermal/ordering drift.
+
+| Run | Config | tg t/s | pp t/s |
+|---|---|---|---|
+| 1 | `--n-cpu-moe 3 --ubatch-size 256` | 38.8 | 64.4 |
+| 1 | `--moe-cache-fit` | **40.2** | **67.4** |
+| 2 (reversed) | `--moe-cache-fit` | **39.9** | **67.1** |
+| 2 (reversed) | `--n-cpu-moe 3 --ubatch-size 256` | 35.8 | 60.4 |
+
+`--moe-cache-fit` is consistently ahead — roughly **+4% to +11% generation**
+and a similar gain on prompt processing — and it also **loads in 6 s vs. up to
+34 s** for the tuned config.
+
+### Why it helps
+
+The hand-tuned `n_cpu_moe` split puts a fixed subset of layers' experts on the
+GPU. Those experts are resident but *static* — if a request routes to experts in
+a CPU layer, every token pays the PCIe trip. The expert cache instead keeps
+*whatever is hot* on the GPU regardless of layer, adapting per workload. For a
+chat/coding workload with skewed expert routing, that beats a blind layer split.
+
+### Caveats
+
+- It is **build-gated**. Build 13747 (which produced the optimized table above)
+  has no `--moe-cache-fit` at all. Check `llama-server --version` before assuming.
+- Auto-fit *picks its own* `--threads`, `--ubatch-size`, `--batch-size` and
+  `--load-mode`. Any value you also pass explicitly is kept (the log reports
+  `kept as given`), so the two mechanisms can conflict — pass `--ubatch-size 256`
+  explicitly if you want to pin it.
+- `--moe-cache-cpu-share` stays at `0.00` because this machine can't measure it;
+  on a host where the experts do **not** fit in RAM, also tune
+  `--moe-cache-host-mib`.
+
+### Recommendation
+
+Prefer `--moe-cache-fit` over hand-tuning `n_cpu_moe` on build 13759+. Keep the
+`n_cpu_moe` approach as a fallback for older builds, and still re-sweep
+`--ubatch-size` — the two knobs interact.
 
 ## What Actually Mattered
 
@@ -140,6 +216,13 @@ hyperthreads contend and hurt badly.
 - `--main-gpu 0` — slightly worse
 
 ## Final Configuration
+
+> Current `config.yaml` uses the hand-tuned `n_cpu_moe: 3` documented below.
+> `--moe-cache-fit` (build 13759+) benchmarked ~4–11% faster but was **not**
+> adopted here — see the `--moe-cache-fit` section above for the trade-offs.
+> To switch to it instead: set `n_cpu_moe: 0` and add `moe-cache-fit: null` to
+> `custom_params` (emits the flag with no value, which is exactly what it wants).
+
 
 `config.yaml` (original preserved as `config.yaml.bak`; also see
 `config.optimized.yaml`):
