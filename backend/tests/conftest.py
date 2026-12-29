@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 import pytest
 import yaml
 
-from backend.config.loader import ServerConfig, load_config
+from backend.config.loader import ServerConfig
 from backend.modules.server_manager import ServerManager
 
 
@@ -45,23 +45,6 @@ def mock_config():
 
 @pytest.fixture
 def mock_manager(tmp_path: Path):
-    config = MagicMock()
-    config.server_port = 11434
-    config.server_host = "0.0.0.0"
-    config.models_dir = str(tmp_path / "models")
-    config.log_lines = 10
-    config.log_path = str(tmp_path / "logs" / "llama-server.log")
-    config.llama_server_path = "/usr/bin/llama-server"
-    config.context_size = 8000
-    config.threads = 4
-    config.top_p = 0.9
-    config.top_k = 10
-    config.min_p = 0.05
-    config.embeddings = True
-    config.jinja = True
-    config.reasoning_budget = 0
-    config.reasoning_budget_message = ""
-    config.custom_params = {}
     (tmp_path / "models").mkdir(exist_ok=True)
     return MagicMock(spec=ServerManager)
 

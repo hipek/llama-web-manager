@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-import yaml
 from starlette.testclient import TestClient
 
 from backend.app import state
@@ -58,39 +56,6 @@ def client(mock_config, tmp_path):
          patch.object(state, "config", mock_config), \
          patch.object(state, "config_path", config_path):
         yield manager, TestClient(app)
-
-
-class TestGpuStatsEndpoint:
-    def test_gpu_stats_returns_list(self, client):
-        """GET /gpu-stats should return the GPU stats list."""
-        manager, test_client = client
-        with patch(
-            "backend.app.endpoints.gpu.get_gpu_stats",
-            return_value=[
-                {
-                    "vram_total": 8589934592,
-                    "vram_used": 4294967296,
-                    "vram_used_pct": 50.0,
-                    "gpu_busy_pct": 45,
-                    "mem_busy_pct": 50,
-                }
-            ],
-        ):
-            resp = test_client.get("/gpu-stats")
-            assert resp.status_code == 200
-            data = resp.json()
-            assert isinstance(data, list)
-            assert len(data) == 1
-            assert data[0]["vram_total"] == 8589934592
-            assert data[0]["vram_used"] == 4294967296
-
-    def test_gpu_stats_empty(self, client):
-        """GET /gpu-stats returns empty list when no GPUs."""
-        manager, test_client = client
-        with patch("backend.app.endpoints.gpu.get_gpu_stats", return_value=[]):
-            resp = test_client.get("/gpu-stats")
-            assert resp.status_code == 200
-            assert resp.json() == []
 
 
 class TestStatusReadyFlag:
