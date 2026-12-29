@@ -24,7 +24,6 @@ const PARAM_DEFS: ParamDef[] = [
   { key: 'min_p', label: 'Min P', min: 0, max: 1, step: 0.01 },
   { key: 'embeddings', label: 'Embeddings', min: 0, max: 1, step: 1 },
   { key: 'jinja', label: 'Jinja', min: 0, max: 1, step: 1 },
-  { key: 'n_cpu_moe', label: 'N CPU MOE', min: 0, max: 128, step: 1 },
   { key: 'reasoning_budget', label: 'Reasoning Budget', min: -1, max: 65536, step: 256 },
   { key: 'reasoning_budget_message', label: 'Reasoning Budget Msg', type: 'text' },
 ]

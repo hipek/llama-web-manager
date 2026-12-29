@@ -7,7 +7,6 @@ export interface LlammaCppParams {
   min_p: number
   embeddings: boolean
   jinja: boolean
-  n_cpu_moe: number
   reasoning_budget: number
   reasoning_budget_message: string
   custom_params?: Record<string, string | null>

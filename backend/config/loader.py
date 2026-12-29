@@ -22,7 +22,6 @@ class ServerConfig:
     min_p: float = 0.05
     embeddings: bool = True
     jinja: bool = True
-    n_cpu_moe: int = 8
     reasoning_budget: int = 8192
     reasoning_budget_message: str = ""
     custom_params: dict[str, str | None] = field(default_factory=dict)

@@ -5,6 +5,7 @@ llamacpp_params:
     cache-type-k: q8_0
     cache-type-v: q8_0
     flash-attn: 'on'
+    n-cpu-moe: '3'
     n-gpu-layers: '99'
     parallel: '1'
     rope-scale: '4'
@@ -14,7 +15,6 @@ llamacpp_params:
   embeddings: false
   jinja: true
   min_p: 0
-  n_cpu_moe: 3
   reasoning_budget: 8192
   reasoning_budget_message: \n\nOK, I have enough to answer now.\n
   temp: 0.6

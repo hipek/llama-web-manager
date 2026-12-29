@@ -13,7 +13,7 @@ from backend.config.loader import load_config
 router = APIRouter()
 
 VALID_LLM_PARAMS = {
-    "context_size", "threads", "temp", "top_p", "top_k", "min_p", "embeddings", "jinja", "n_cpu_moe", "reasoning_budget", "reasoning_budget_message"
+    "context_size", "threads", "temp", "top_p", "top_k", "min_p", "embeddings", "jinja", "reasoning_budget", "reasoning_budget_message"
 }
 
 
@@ -27,7 +27,6 @@ def _get_llm_params(cfg) -> dict:
         "min_p": cfg.min_p,
         "embeddings": cfg.embeddings,
         "jinja": cfg.jinja,
-        "n_cpu_moe": cfg.n_cpu_moe,
         "reasoning_budget": cfg.reasoning_budget,
         "reasoning_budget_message": cfg.reasoning_budget_message,
         "custom_params": cfg.custom_params,

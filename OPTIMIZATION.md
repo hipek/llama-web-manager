@@ -220,8 +220,9 @@ hyperthreads contend and hurt badly.
 > Current `config.yaml` uses the hand-tuned `n_cpu_moe: 3` documented below.
 > `--moe-cache-fit` (build 13759+) benchmarked ~4–11% faster but was **not**
 > adopted here — see the `--moe-cache-fit` section above for the trade-offs.
-> To switch to it instead: set `n_cpu_moe: 0` and add `moe-cache-fit: null` to
-> `custom_params` (emits the flag with no value, which is exactly what it wants).
+> To switch to it instead: remove the `n-cpu-moe` entry and add
+> `moe-cache-fit: null` to `custom_params` (emits the flag with no value,
+> which is exactly what it wants).
 
 
 `config.yaml` (original preserved as `config.yaml.bak`; also see
@@ -234,19 +235,19 @@ llamacpp_params:
     cache-type-k: q8_0
     cache-type-v: q8_0
     flash-attn: 'on'
+    n-cpu-moe: '3'
     n-gpu-layers: '99'
     parallel: '1'
     rope-scale: '4'
     rope-scaling: yarn
     ubatch-size: '256'
     yarn-orig-ctx: '32768'
-  n_cpu_moe: 3
 ```
 
-Backend-compatible: `context_size` and `n_cpu_moe` are typed fields
-(`ServerConfig`), everything else flows through the free-form `custom_params`
-dict. Frontend sliders validate `context_size` 1024–262144 and `n_cpu_moe`
-0–128, so these values pass without UI changes.
+Backend-compatible: `context_size` is a typed field (`ServerConfig`);
+`n_cpu_moe` now flows through the free-form `custom_params` dict as
+`n-cpu-moe`, like the other flags. Frontend sliders validate `context_size`
+1024–262144, so these values pass without UI changes.
 
 ## How to Re-Tune for a New Model or Build
 

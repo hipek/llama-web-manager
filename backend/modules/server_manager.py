@@ -102,8 +102,6 @@ class ServerManager:
         # Always emit the flag explicitly for transparency in the process
         # command line (llama-server defaults to jinja enabled).
         cmd.append("--jinja" if self._config.jinja else "--no-jinja")
-        if self._config.n_cpu_moe > 0:
-            cmd.extend(["--n-cpu-moe", str(self._config.n_cpu_moe)])
         cmd.extend(["--reasoning-budget", str(self._config.reasoning_budget)])
         if self._config.reasoning_budget_message:
             # The settings UI is a single-line input, so users type the escape
