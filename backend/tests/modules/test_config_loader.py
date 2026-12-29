@@ -76,3 +76,41 @@ class TestLoadConfig:
         cfg_path.write_text(yaml.dump(data))
         cfg = load_config(cfg_path)
         assert cfg.jinja is False
+
+
+class TestLegacyTypedParams:
+    def test_legacy_n_cpu_moe_folded_into_custom_params(self, tmp_path):
+        import yaml
+        data = {
+            "llama_server_path": "/bin/llama",
+            "models_dir": str(tmp_path / "models"),
+            "llamacpp_params": {"n_cpu_moe": 3},
+        }
+        cfg_path = tmp_path / "config.yaml"
+        cfg_path.write_text(yaml.dump(data))
+        cfg = load_config(cfg_path)
+        assert cfg.custom_params == {"n-cpu-moe": "3"}
+
+    def test_legacy_zero_value_is_kept(self, tmp_path):
+        import yaml
+        data = {
+            "llama_server_path": "/bin/llama",
+            "models_dir": str(tmp_path / "models"),
+            "llamacpp_params": {"n_cpu_moe": 0},
+        }
+        cfg_path = tmp_path / "config.yaml"
+        cfg_path.write_text(yaml.dump(data))
+        cfg = load_config(cfg_path)
+        assert cfg.custom_params == {"n-cpu-moe": "0"}
+
+    def test_underscores_become_dashes(self, tmp_path):
+        import yaml
+        data = {
+            "llama_server_path": "/bin/llama",
+            "models_dir": str(tmp_path / "models"),
+            "llamacpp_params": {"custom_params": {"n_cpu_moe": "3", "--rope_scale": "4"}},
+        }
+        cfg_path = tmp_path / "config.yaml"
+        cfg_path.write_text(yaml.dump(data))
+        cfg = load_config(cfg_path)
+        assert cfg.custom_params == {"n-cpu-moe": "3", "rope-scale": "4"}

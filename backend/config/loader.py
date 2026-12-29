@@ -27,6 +27,11 @@ class ServerConfig:
     custom_params: dict[str, str | None] = field(default_factory=dict)
 
 
+def normalize_param_name(key: str) -> str:
+    """llama.cpp CLI flags use dashes; accept the underscore spelling users type."""
+    return str(key).strip().lstrip("-").replace("_", "-")
+
+
 def load_config(path: str | pathlib.Path = "config.yaml") -> ServerConfig:
     with open(path) as f:
         data = yaml.safe_load(f)
@@ -37,11 +42,17 @@ def load_config(path: str | pathlib.Path = "config.yaml") -> ServerConfig:
         if not isinstance(custom_params, dict):
             raise ValueError("llamacpp_params.custom_params must be a mapping")
         llm["custom_params"] = {
-            str(key).strip().lstrip("-"): (None if value is None else str(value))
+            normalize_param_name(key): (None if value is None else str(value))
             for key, value in custom_params.items()
-            if str(key).strip() and (value is None or str(value).strip())
+            if normalize_param_name(key) and (value is None or str(value).strip())
         }
         if not llm["custom_params"]:
             llm.pop("custom_params")
+    # A stale typed key (e.g. the removed n_cpu_moe, where 0 meant "disabled")
+    # is folded into custom_params instead of crashing the server. Values are
+    # kept so a falsy one does not turn into a valueless (enabled) flag.
+    for key in [k for k in llm if k not in ServerConfig.__dataclass_fields__]:
+        value = llm.pop(key)
+        llm.setdefault("custom_params", {})[normalize_param_name(key)] = str(value)
     data.update(llm)
     return ServerConfig(**data)

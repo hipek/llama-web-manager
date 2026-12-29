@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from backend.app import state
-from backend.config.loader import load_config
+from backend.config.loader import load_config, normalize_param_name
 
 router = APIRouter()
 
@@ -60,7 +60,7 @@ async def update_config(request: Request):
             return JSONResponse({"error": "custom_params must be an object"}, status_code=400)
         clean_custom = {}
         for key, value in custom.items():
-            name = str(key).strip().lstrip("-")
+            name = normalize_param_name(key)
             if not name:
                 return JSONResponse({"error": "Custom parameter names cannot be empty"}, status_code=400)
             if value is None:

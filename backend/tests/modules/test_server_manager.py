@@ -350,3 +350,14 @@ class TestIsReady:
         sm._process = _make_process(returncode=None)
         sm._ready = True
         assert sm.is_ready is True
+
+
+class TestNCpuMoeAsCustomParam:
+    def test_n_cpu_moe_reaches_command_line(self, tmp_config: ServerConfig):
+        cfg = replace(tmp_config, custom_params={"n-cpu-moe": "3"})
+        with patch("backend.modules.server_manager.subprocess.Popen") as mock_popen:
+            mock_popen.return_value = _make_process(returncode=None)
+            ServerManager(cfg).start("/path/to/model.gguf")
+            cmd = mock_popen.call_args[0][0]
+        idx = cmd.index("--n-cpu-moe")
+        assert cmd[idx + 1] == "3"
